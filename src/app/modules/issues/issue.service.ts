@@ -142,6 +142,17 @@ export const updateIssue = async (
 ): Promise<Issue> => {
   const issueId = parseIssueId(id);
   const existingIssue = await findIssueById(issueId);
+  const updateKeys: (keyof UpdateIssueInput)[] = [
+    "title",
+    "description",
+    "type",
+    "status",
+  ];
+  const hasUpdateValue = updateKeys.some((key) => payload[key] !== undefined);
+
+  if (!hasUpdateValue) {
+    throw new AppError(400, "No update data provided");
+  }
 
   if (user.role === "contributor") {
     const isOwner = existingIssue.user_id === user.id;
