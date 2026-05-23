@@ -92,7 +92,7 @@ npm start
 
 ## Vercel Deployment
 
-Live link: `will be added after deployment`
+Live link: `https://b7-a2-ivory.vercel.app/`
 
 Vercel setup:
 
