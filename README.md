@@ -90,12 +90,12 @@ npm start
 - `sortOrder=asc`
 - `sortOrder=desc`
 
-## Deployment
+## Vercel Deployment
 
 Live link: `will be added after deployment`
 
-Render setup:
+Vercel setup:
 
-- Build command: `npm install && npm run build`
-- Start command: `npm start`
-- Add `DATABASE_URL`, `JWT_SECRET`, `PORT`, and `NODE_ENV` in Render environment variables
+- Add `DATABASE_URL`, `JWT_SECRET`, and `NODE_ENV` in Vercel environment variables
+- Keep `NODE_ENV=production`
+- The API entry file is `api/index.ts`
