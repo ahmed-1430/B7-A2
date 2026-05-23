@@ -93,3 +93,9 @@ npm start
 ## Deployment
 
 Live link: `will be added after deployment`
+
+Render setup:
+
+- Build command: `npm install && npm run build`
+- Start command: `npm start`
+- Add `DATABASE_URL`, `JWT_SECRET`, `PORT`, and `NODE_ENV` in Render environment variables
