@@ -13,8 +13,8 @@ import {
 const router = Router();
 
 router.post("/", auth, asyncHandler(createIssueController));
-router.get("/", auth, asyncHandler(getIssuesController));
-router.get("/:id", auth, asyncHandler(getIssueController));
+router.get("/", asyncHandler(getIssuesController));
+router.get("/:id", asyncHandler(getIssueController));
 router.patch("/:id", auth, asyncHandler(updateIssueController));
 router.delete(
   "/:id",

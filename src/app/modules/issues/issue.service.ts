@@ -2,7 +2,7 @@ import { QueryResult } from "pg";
 import { pool } from "../../config/db";
 import { AppError } from "../../errors/AppError";
 import { Issue, IssueStatus, IssueType } from "../../types/issue";
-import { JwtUserPayload } from "../../types/user";
+import { JwtUserPayload, UserRole } from "../../types/user";
 import {
   isNonEmptyString,
   validateIssueDescription,
@@ -27,12 +27,23 @@ type UpdateIssueInput = {
 type ListIssueQuery = {
   status?: unknown;
   type?: unknown;
+  sort?: unknown;
   sortBy?: unknown;
   sortOrder?: unknown;
 };
 
 type SortBy = "created_at" | "updated_at" | "title" | "status";
 type SortOrder = "ASC" | "DESC";
+type Reporter = {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+};
+
+export type IssueWithReporter = Issue & {
+  reporter: Reporter;
+};
 
 const sortFields: SortBy[] = ["created_at", "updated_at", "title", "status"];
 
@@ -87,6 +98,61 @@ const getSortOrder = (value: unknown): SortOrder => {
   return upperValue;
 };
 
+const getSort = (query: ListIssueQuery): { sortBy: SortBy; sortOrder: SortOrder } => {
+  if (isNonEmptyString(query.sort)) {
+    if (query.sort === "newest") {
+      return { sortBy: "created_at", sortOrder: "DESC" };
+    }
+
+    if (query.sort === "oldest") {
+      return { sortBy: "created_at", sortOrder: "ASC" };
+    }
+
+    throw new AppError(400, "Sort must be newest or oldest");
+  }
+
+  return {
+    sortBy: getSortBy(query.sortBy),
+    sortOrder: getSortOrder(query.sortOrder),
+  };
+};
+
+const getReporterMap = async (
+  reporterIds: number[]
+): Promise<Map<number, Reporter>> => {
+  const uniqueIds = [...new Set(reporterIds)];
+
+  if (!uniqueIds.length) {
+    return new Map();
+  }
+
+  const result: QueryResult<Reporter> = await pool.query(
+    "SELECT id, name, email, role FROM users WHERE id = ANY($1::int[])",
+    [uniqueIds]
+  );
+
+  return new Map(result.rows.map((reporter) => [reporter.id, reporter]));
+};
+
+const attachReporters = async (issues: Issue[]): Promise<IssueWithReporter[]> => {
+  const reporterMap = await getReporterMap(
+    issues.map((issue) => issue.reporter_id)
+  );
+
+  return issues.map((issue) => {
+    const reporter = reporterMap.get(issue.reporter_id);
+
+    if (!reporter) {
+      throw new AppError(500, "Issue reporter not found");
+    }
+
+    return {
+      ...issue,
+      reporter,
+    };
+  });
+};
+
 export const createIssue = async (
   payload: CreateIssueInput,
   user: JwtUserPayload
@@ -96,7 +162,7 @@ export const createIssue = async (
   const type = validateIssueType(payload.type);
 
   const result: QueryResult<Issue> = await pool.query(
-    `INSERT INTO issues (title, description, type, user_id)
+    `INSERT INTO issues (title, description, type, reporter_id)
      VALUES ($1, $2, $3, $4)
      RETURNING *`,
     [title, description, type, user.id]
@@ -105,7 +171,9 @@ export const createIssue = async (
   return result.rows[0];
 };
 
-export const getIssues = async (query: ListIssueQuery): Promise<Issue[]> => {
+export const getIssues = async (
+  query: ListIssueQuery
+): Promise<IssueWithReporter[]> => {
   const conditions: string[] = [];
   const values: (IssueStatus | IssueType)[] = [];
 
@@ -119,8 +187,7 @@ export const getIssues = async (query: ListIssueQuery): Promise<Issue[]> => {
     conditions.push(`type = $${values.length}`);
   }
 
-  const sortBy = getSortBy(query.sortBy);
-  const sortOrder = getSortOrder(query.sortOrder);
+  const { sortBy, sortOrder } = getSort(query);
   const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
   const result: QueryResult<Issue> = await pool.query(
@@ -128,11 +195,14 @@ export const getIssues = async (query: ListIssueQuery): Promise<Issue[]> => {
     values
   );
 
-  return result.rows;
+  return attachReporters(result.rows);
 };
 
-export const getIssueById = async (id: string): Promise<Issue> => {
-  return findIssueById(parseIssueId(id));
+export const getIssueById = async (id: string): Promise<IssueWithReporter> => {
+  const issue = await findIssueById(parseIssueId(id));
+  const issues = await attachReporters([issue]);
+
+  return issues[0];
 };
 
 export const updateIssue = async (
@@ -155,7 +225,7 @@ export const updateIssue = async (
   }
 
   if (user.role === "contributor") {
-    const isOwner = existingIssue.user_id === user.id;
+    const isOwner = existingIssue.reporter_id === user.id;
 
     if (!isOwner || existingIssue.status !== "open") {
       throw new AppError(403, "Forbidden access");

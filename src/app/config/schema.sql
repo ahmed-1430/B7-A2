@@ -14,7 +14,22 @@ CREATE TABLE IF NOT EXISTS issues (
   description TEXT NOT NULL,
   type VARCHAR(30) NOT NULL CHECK (type IN ('bug', 'feature_request')),
   status VARCHAR(30) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'resolved')),
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_name = 'issues' AND column_name = 'user_id'
+  ) AND NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_name = 'issues' AND column_name = 'reporter_id'
+  ) THEN
+    ALTER TABLE issues RENAME COLUMN user_id TO reporter_id;
+  END IF;
+END $$;

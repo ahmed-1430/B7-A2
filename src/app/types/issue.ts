@@ -7,7 +7,7 @@ export type Issue = {
   description: string;
   type: IssueType;
   status: IssueStatus;
-  user_id: number;
+  reporter_id: number;
   created_at: Date;
   updated_at: Date;
 };
