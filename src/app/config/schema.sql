@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS users (
   name VARCHAR(80) NOT NULL,
   email VARCHAR(120) NOT NULL UNIQUE,
   password TEXT NOT NULL,
-  role VARCHAR(20) NOT NULL CHECK (role IN ('contributor', 'maintainer')),
+  role VARCHAR(20) NOT NULL DEFAULT 'contributor' CHECK (role IN ('contributor', 'maintainer')),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -33,3 +33,5 @@ BEGIN
     ALTER TABLE issues RENAME COLUMN user_id TO reporter_id;
   END IF;
 END $$;
+
+ALTER TABLE users ALTER COLUMN role SET DEFAULT 'contributor';
