@@ -58,7 +58,8 @@ export const signupUser = async (payload: SignupInput): Promise<AuthResponse> =>
   }
 
   const email = validateEmail(payload.email);
-  const role: UserRole = validateRole(payload.role);
+  const role: UserRole =
+    payload.role === undefined ? "contributor" : validateRole(payload.role);
   const existingUser = await findUserByEmail(email);
 
   if (existingUser) {

@@ -22,7 +22,7 @@ const isJwtUserPayload = (payload: unknown): payload is JwtUserPayload => {
 export const auth: RequestHandler = (req, res, next) => {
   const authHeader = req.headers.authorization;
 
-  if (!authHeader?.startsWith("Bearer ")) {
+  if (!authHeader) {
     throw new AppError(401, "Unauthorized access");
   }
 
@@ -30,7 +30,9 @@ export const auth: RequestHandler = (req, res, next) => {
     throw new AppError(500, "JWT secret is missing");
   }
 
-  const token = authHeader.split(" ")[1];
+  const token = authHeader.startsWith("Bearer ")
+    ? authHeader.split(" ")[1]
+    : authHeader;
 
   try {
     const decoded = jwt.verify(token, env.jwtSecret);
