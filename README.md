@@ -7,7 +7,8 @@ DevPulse is a small issue tracking backend built with Express, TypeScript, and P
 - User signup and login
 - JWT based protected routes
 - Contributor and maintainer roles
-- Contributors can create and view issues
+- Anyone can view issues
+- Contributors can create issues
 - Contributors can update their own open issues
 - Maintainers can update and delete any issue
 - Issue filtering and sorting
@@ -78,6 +79,8 @@ npm start
 
 `GET /api/issues` supports:
 
+- `sort=newest`
+- `sort=oldest`
 - `status=open`
 - `status=in_progress`
 - `status=resolved`
